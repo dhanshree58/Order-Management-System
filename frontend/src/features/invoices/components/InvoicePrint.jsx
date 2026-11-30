@@ -312,8 +312,8 @@ export default function printInvoice(order) {
         <main class="invoice">
           <header class="header">
             <div class="company">
-              <h1>BusinessCRM</h1>
-              <p>Order Management System</p>
+              <h1>B.B.Nagrale</h1>
+              <p>Ganj Golai, Latur 413512</p>
               <p>Customer Invoice</p>
             </div>
 
@@ -357,10 +357,10 @@ ${order.customer_email ? `<p>${escapeHtml(order.customer_email)}</p>` : ""}
               <p>
                 <strong>Payment:</strong>
                 ${escapeHtml(order.payment_method || "-")}
-                <p>
-  <strong>Payment Status:</strong>
-  ${escapeHtml(order.payment_status || "-")}
-</p>
+              </p>
+              <p>
+                <strong>Payment Status:</strong>
+                ${escapeHtml(order.payment_status || "-")}
               </p>
               <p>
                 <strong>Status:</strong>

@@ -1,5 +1,4 @@
-import React  from "react";
-import { useState } from "react";
+import React, { useState } from "react";
 import { Plus } from "lucide-react";
 
 import useProducts from "./hooks/useProducts";
@@ -8,8 +7,12 @@ import ProductTable from "./components/ProductTable";
 import ProductForm from "./components/ProductForm";
 
 import { createEmptyProductForm } from "./utils/productUtils";
+import { getStoredUser } from "../../services/api";
 
 export default function Products() {
+  const user = getStoredUser();
+  const isOwner = user?.role === "owner";
+
   const {
     filteredProducts,
     categories,
@@ -28,12 +31,14 @@ export default function Products() {
   const [form, setForm] = useState(createEmptyProductForm);
 
   const openAddModal = () => {
+    if (!isOwner) return;
     setEditingProduct(null);
     setForm(createEmptyProductForm());
     setShowModal(true);
   };
 
   const openEditModal = (product) => {
+    if (!isOwner) return;
     setEditingProduct(product);
 
     setForm({
@@ -77,18 +82,22 @@ export default function Products() {
         <div>
           <h1>Products</h1>
           <p>
-            Manage products, pricing and inventory levels.
+            {isOwner
+              ? "Manage products, pricing and inventory levels."
+              : "View available products, selling prices, and stock levels."}
           </p>
         </div>
 
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={openAddModal}
-        >
-          <Plus size={18} />
-          Add Product
-        </button>
+        {isOwner && (
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={openAddModal}
+          >
+            <Plus size={18} />
+            Add Product
+          </button>
+        )}
       </div>
 
       <ProductToolbar
@@ -104,18 +113,21 @@ export default function Products() {
       <ProductTable
         products={filteredProducts}
         loading={loading}
+        isOwner={isOwner}
         onEdit={openEditModal}
         onDelete={deleteProduct}
       />
 
-      <ProductForm
-        open={showModal}
-        editingProduct={editingProduct}
-        form={form}
-        onChange={handleChange}
-        onSubmit={handleSubmit}
-        onClose={() => setShowModal(false)}
-      />
+      {isOwner && (
+        <ProductForm
+          open={showModal}
+          editingProduct={editingProduct}
+          form={form}
+          onChange={handleChange}
+          onSubmit={handleSubmit}
+          onClose={() => setShowModal(false)}
+        />
+      )}
     </div>
   );
 }

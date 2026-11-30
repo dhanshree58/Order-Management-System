@@ -7,12 +7,48 @@
 -- DROP TABLES
 -- =========================================================
 
+DROP TABLE IF EXISTS crm_users CASCADE;
+DROP TABLE IF EXISTS daily_order_sequences CASCADE;
 DROP TABLE IF EXISTS payments CASCADE;
 DROP TABLE IF EXISTS deliveries CASCADE;
 DROP TABLE IF EXISTS order_items CASCADE;
 DROP TABLE IF EXISTS orders CASCADE;
 DROP TABLE IF EXISTS products CASCADE;
 DROP TABLE IF EXISTS customers CASCADE;
+
+
+-- =========================================================
+-- CRM USERS (OWNER & STAFF)
+-- =========================================================
+
+CREATE TABLE crm_users (
+    id SERIAL PRIMARY KEY,
+
+    name VARCHAR(150) NOT NULL,
+
+    username VARCHAR(100) UNIQUE NOT NULL,
+
+    password_hash VARCHAR(255) NOT NULL,
+
+    role VARCHAR(20) NOT NULL
+        CHECK (role IN ('owner', 'staff')),
+
+    active BOOLEAN NOT NULL DEFAULT TRUE,
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+
+-- =========================================================
+-- DAILY ORDER SEQUENCES
+-- =========================================================
+
+CREATE TABLE daily_order_sequences (
+    order_date DATE PRIMARY KEY,
+    last_number INTEGER NOT NULL DEFAULT 0
+);
 
 
 -- =========================================================

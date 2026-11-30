@@ -78,7 +78,14 @@ export async function createCustomer(req, res, next) {
 // PUT /api/customers/:id
 export async function updateCustomer(req, res, next) {
   try {
-    const { id } = req.params;
+    const id = Number(req.params.id);
+
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid customer ID"
+      });
+    }
 
     const {
       name,

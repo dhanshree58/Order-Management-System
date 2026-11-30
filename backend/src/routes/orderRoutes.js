@@ -7,7 +7,14 @@ import {
   updateOrderStatus
 } from "../controllers/orderController.js";
 
+import {
+  authenticateToken,
+  authorizeRoles
+} from "../middleware/authMiddleware.js";
+
 const router = express.Router();
+
+router.use(authenticateToken, authorizeRoles("owner", "staff"));
 
 router.get("/", getOrders);
 

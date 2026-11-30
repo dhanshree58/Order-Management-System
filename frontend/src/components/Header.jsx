@@ -1,40 +1,72 @@
+import React, { useState } from "react";
+import { Search, LogOut } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { clearAuthStorage, getStoredUser } from "../services/api";
 
-import React from "react";
-import { Search, Bell } from "lucide-react";
+function getInitials(name) {
+  if (!name) return "U";
+  const parts = String(name).trim().split(/\s+/);
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return (parts[0][0] + parts[1][0]).toUpperCase();
+}
 
 function Header() {
+  const navigate = useNavigate();
+  const user = getStoredUser();
+  const isOwner = user?.role === "owner";
+  const [quickQuery, setQuickQuery] = useState("");
+
+  const handleQuickSearch = (e) => {
+    e.preventDefault();
+    const q = quickQuery.trim();
+    if (!q) return;
+    if (q.toUpperCase().startsWith("ORD-")) {
+      navigate(`/orders?q=${encodeURIComponent(q)}`);
+    } else {
+      navigate(`/customers?q=${encodeURIComponent(q)}`);
+    }
+  };
+
+  const handleLogout = () => {
+    clearAuthStorage();
+    navigate("/login", { replace: true });
+  };
+
   return (
     <header className="header">
       {/* Search */}
-      <div className="header-search">
+      <form className="header-search" onSubmit={handleQuickSearch}>
         <Search size={17} strokeWidth={1.8} />
 
         <input
           type="text"
-          placeholder="Search orders, customers, products..."
-          aria-label="Search orders, customers, and products"
+          value={quickQuery}
+          onChange={(e) => setQuickQuery(e.target.value)}
+          placeholder="Search order # (ORD-...) or customer and press Enter..."
+          aria-label="Search orders or customers"
         />
-      </div>
+      </form>
 
       {/* Right side */}
       <div className="header-right">
-        <button
-          type="button"
-          className="notification-button"
-          aria-label="Notifications"
-        >
-          <Bell size={19} strokeWidth={1.8} />
-          <span className="notification-dot" />
-        </button>
-
         <div className="header-user">
-          <div className="header-avatar">AD</div>
+          <div className="header-avatar">{getInitials(user?.name)}</div>
 
           <div className="header-user-info">
-            <strong>Admin</strong>
-            <span>Owner</span>
+            <strong>{user?.name || "User"}</strong>
+            <span>{isOwner ? "Owner" : "Staff"}</span>
           </div>
         </div>
+
+        <button
+          type="button"
+          className="btn btn-secondary header-logout-btn"
+          onClick={handleLogout}
+          title="Sign out"
+        >
+          <LogOut size={16} />
+          <span>Logout</span>
+        </button>
       </div>
     </header>
   );

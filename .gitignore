@@ -4,3 +4,5 @@ frontend/.env
 frontend/.env.example
 backend/.env.example
 backend/.env.example
+dist/
+backend/.env

@@ -38,10 +38,10 @@ export default function useDeliveries() {
   );
 
   const saveDelivery = async (form, editingDelivery) => {
-    if (!form.order_id) {
-      alert("Order ID is required.");
-      return false;
-    }
+    if (!form.order_number?.trim()) {
+  alert("Order number is required.");
+  return false;
+}
 
     if (!form.delivery_person.trim()) {
       alert("Delivery person is required.");
@@ -60,12 +60,12 @@ export default function useDeliveries() {
 
     try {
       const deliveryData = {
-        order_id: Number(form.order_id),
-        delivery_person: form.delivery_person.trim(),
-        phone: form.phone.trim(),
-        address: form.address.trim(),
-        status: form.status,
-      };
+  order_number: form.order_number.trim(),
+  delivery_person: form.delivery_person.trim(),
+  phone: form.phone.trim(),
+  address: form.address.trim(),
+  status: form.status,
+};
 
       if (editingDelivery) {
         await deliveriesApi.update(

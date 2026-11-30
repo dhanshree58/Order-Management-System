@@ -52,7 +52,14 @@ export async function getOrders(req, res, next) {
 
 export async function getOrder(req, res, next) {
   try {
-    const { id } = req.params;
+    const id = Number(req.params.id);
+
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid order ID"
+      });
+    }
 
     const orderResult = await pool.query(
       `
@@ -194,18 +201,35 @@ export async function createOrder(req, res, next) {
 
     const processedItems = [];
 
-    // -----------------------------
-    // Process each product
-    // -----------------------------
+    // Aggregate quantities by product_id to prevent duplicate-row stock bypass
+    const aggregatedItems = new Map();
 
     for (const item of items) {
       const productId = Number(item.product_id);
       const quantity = Number(item.quantity);
 
-      if (!productId || quantity <= 0) {
-        throw new Error("Invalid product or quantity");
+      if (
+        !Number.isInteger(productId) ||
+        productId <= 0 ||
+        !Number.isInteger(quantity) ||
+        quantity <= 0
+      ) {
+        const err = new Error("Invalid product or quantity");
+        err.statusCode = 400;
+        throw err;
       }
 
+      aggregatedItems.set(
+        productId,
+        (aggregatedItems.get(productId) || 0) + quantity
+      );
+    }
+
+    // -----------------------------
+    // Process each product
+    // -----------------------------
+
+    for (const [productId, quantity] of aggregatedItems.entries()) {
       // Lock product row while processing order
       const productResult = await client.query(
         `
@@ -223,7 +247,9 @@ export async function createOrder(req, res, next) {
       );
 
       if (productResult.rows.length === 0) {
-        throw new Error(`Product with ID ${productId} not found`);
+        const err = new Error(`Product with ID ${productId} not found`);
+        err.statusCode = 404;
+        throw err;
       }
 
       const product = productResult.rows[0];
@@ -233,9 +259,11 @@ export async function createOrder(req, res, next) {
       // -----------------------------
 
       if (Number(product.stock) < quantity) {
-        throw new Error(
+        const err = new Error(
           `Insufficient stock for ${product.name}. Available stock: ${product.stock}`
         );
+        err.statusCode = 400;
+        throw err;
       }
 
       const price = Number(product.selling_price);
@@ -280,7 +308,24 @@ export async function createOrder(req, res, next) {
     // Generate order number
     // -----------------------------
 
-    const orderNumber = `ORD-${Date.now()}`;
+    // Generate daily sequential order number
+
+const sequenceResult = await client.query(`
+    WITH today AS (
+        SELECT (NOW() AT TIME ZONE 'Asia/Kolkata')::date AS order_date
+    )
+    INSERT INTO daily_order_sequences (order_date, last_number)
+    SELECT order_date, 1 FROM today
+    ON CONFLICT (order_date)
+    DO UPDATE SET last_number = daily_order_sequences.last_number + 1
+    RETURNING order_date::text AS order_date, last_number
+`);
+
+const { order_date, last_number } = sequenceResult.rows[0];
+
+const datePart = order_date.replace(/-/g, "");
+
+const orderNumber = `ORD-${datePart}-${String(last_number).padStart(3, "0")}`;
 
     // -----------------------------
     // Payment status
@@ -443,8 +488,15 @@ export async function createOrder(req, res, next) {
 
 export async function updateOrderStatus(req, res, next) {
   try {
-    const { id } = req.params;
+    const id = Number(req.params.id);
     const { status } = req.body;
+
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid order ID"
+      });
+    }
 
     const allowedStatuses = [
       "PENDING",

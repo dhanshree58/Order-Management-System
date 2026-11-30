@@ -7,18 +7,25 @@ import {
   deleteProduct
 } from "../controllers/productController.js";
 
+import {
+  authenticateToken,
+  authorizeRoles
+} from "../middleware/authMiddleware.js";
+
 const router = express.Router();
 
-// GET /api/products
-router.get("/", getProducts);
+router.use(authenticateToken);
 
-// POST /api/products
-router.post("/", createProduct);
+// GET /api/products — owner and staff can view product catalog & stock
+router.get("/", authorizeRoles("owner", "staff"), getProducts);
 
-// PUT /api/products/:id
-router.put("/:id", updateProduct);
+// POST /api/products — owner only
+router.post("/", authorizeRoles("owner"), createProduct);
 
-// DELETE /api/products/:id
-router.delete("/:id", deleteProduct);
+// PUT /api/products/:id — owner only
+router.put("/:id", authorizeRoles("owner"), updateProduct);
+
+// DELETE /api/products/:id — owner only
+router.delete("/:id", authorizeRoles("owner"), deleteProduct);
 
 export default router;

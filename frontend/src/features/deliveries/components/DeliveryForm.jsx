@@ -20,19 +20,18 @@ export default function DeliveryForm({
       <form className="form" onSubmit={onSubmit}>
         <div className="form-grid">
           <div className="form-group">
-            <label>Order ID</label>
+            <label>Order Number</label>
             <input
-              type="number"
-              name="order_id"
-              min="1"
-              placeholder="Enter order ID"
-              value={form.order_id}
+              type="text"
+              name="order_number"
+              placeholder="e.g. ORD-1004"
+              value={form.order_number}
               onChange={onChange}
               disabled={Boolean(editingDelivery)}
               required
             />
             <small className="form-help">
-              Enter the ID of the order that needs delivery.
+              Enter the order number that needs delivery.
             </small>
           </div>
 

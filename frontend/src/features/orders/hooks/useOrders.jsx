@@ -1,10 +1,11 @@
-import React from "react"
+import React from "react";
 import {
   useCallback,
   useEffect,
   useMemo,
   useState,
 } from "react";
+import { useSearchParams } from "react-router-dom";
 
 import {
   ordersApi,
@@ -18,13 +19,21 @@ import {
 } from "../utils/orderUtils";
 
 export default function useOrders() {
+  const [searchParams] = useSearchParams();
   const [orders, setOrders] = useState([]);
   const [customers, setCustomers] = useState([]);
   const [products, setProducts] = useState([]);
 
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(() => searchParams.get("q") || "");
   const [statusFilter, setStatusFilter] = useState("ALL");
+
+  useEffect(() => {
+    const q = searchParams.get("q");
+    if (q !== null) {
+      setSearch(q);
+    }
+  }, [searchParams]);
 
   const loadData = useCallback(async () => {
     try {

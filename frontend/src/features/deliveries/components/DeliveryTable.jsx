@@ -93,7 +93,7 @@ export default function DeliveryTable({
                       <div className="contact-info">
                         <span>
                           <Phone size={13} />
-                          {delivery.phone || "-"}
+                          {delivery.delivery_phone || delivery.phone || "-"}
                         </span>
                       </div>
                     </td>

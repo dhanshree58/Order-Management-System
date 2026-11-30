@@ -54,7 +54,7 @@ export default function DeliveryDetails({
 
             <div>
               <span>Delivery Phone</span>
-              <strong>{delivery.phone || "-"}</strong>
+              <strong>{delivery.delivery_phone || delivery.phone || "-"}</strong>
             </div>
 
             <div>

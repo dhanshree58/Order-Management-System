@@ -9,9 +9,12 @@ import {
 export default function ProductTable({
   products,
   loading,
+  isOwner = true,
   onEdit,
   onDelete,
 }) {
+  const colSpan = isOwner ? 9 : 7;
+
   return (
     <div className="panel">
       <div className="panel-head">
@@ -31,19 +34,19 @@ export default function ProductTable({
                 <th>Product</th>
                 <th>SKU</th>
                 <th>Category</th>
-                <th>Purchase Price</th>
+                {isOwner && <th>Purchase Price</th>}
                 <th>Selling Price</th>
                 <th>GST</th>
                 <th>Stock</th>
                 <th>Status</th>
-                <th>Actions</th>
+                {isOwner && <th>Actions</th>}
               </tr>
             </thead>
 
             <tbody>
               {products.length === 0 ? (
                 <tr>
-                  <td colSpan="9" className="empty-state">
+                  <td colSpan={colSpan} className="empty-state">
                     No products found.
                   </td>
                 </tr>
@@ -74,9 +77,11 @@ export default function ProductTable({
 
                       <td>{product.category || "-"}</td>
 
-                      <td>
-                        {formatCurrency(product.purchase_price)}
-                      </td>
+                      {isOwner && (
+                        <td>
+                          {formatCurrency(product.purchase_price)}
+                        </td>
+                      )}
 
                       <td>
                         <strong>
@@ -106,27 +111,29 @@ export default function ProductTable({
                         </span>
                       </td>
 
-                      <td>
-                        <div className="action-buttons">
-                          <button
-                            type="button"
-                            className="icon-btn"
-                            title="Edit product"
-                            onClick={() => onEdit(product)}
-                          >
-                            <Pencil size={17} />
-                          </button>
+                      {isOwner && (
+                        <td>
+                          <div className="action-buttons">
+                            <button
+                              type="button"
+                              className="icon-btn"
+                              title="Edit product"
+                              onClick={() => onEdit(product)}
+                            >
+                              <Pencil size={17} />
+                            </button>
 
-                          <button
-                            type="button"
-                            className="icon-btn danger-btn"
-                            title="Delete product"
-                            onClick={() => onDelete(product)}
-                          >
-                            <Trash2 size={17} />
-                          </button>
-                        </div>
-                      </td>
+                            <button
+                              type="button"
+                              className="icon-btn danger-btn"
+                              title="Delete product"
+                              onClick={() => onDelete(product)}
+                            >
+                              <Trash2 size={17} />
+                            </button>
+                          </div>
+                        </td>
+                      )}
                     </tr>
                   );
                 })

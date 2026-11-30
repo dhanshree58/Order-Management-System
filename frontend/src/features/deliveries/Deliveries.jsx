@@ -37,9 +37,9 @@ export default function Deliveries() {
     setEditingDelivery(delivery);
 
     setForm({
-      order_id: delivery.order_id || "",
+      order_number: delivery.order_number || "",
       delivery_person: delivery.delivery_person || "",
-      phone: delivery.phone || "",
+      phone: delivery.delivery_phone || "",
       address: delivery.address || "",
       status: delivery.status || "ASSIGNED",
     });

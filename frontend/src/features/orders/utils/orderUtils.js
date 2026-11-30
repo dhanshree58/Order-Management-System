@@ -73,13 +73,22 @@ export const calculateItemPrice = (products, productId) => {
 };
 
 export const calculateOrderTotals = (items, products, discount) => {
-  const subtotal = items.reduce((total, item) => {
-    const price = calculateItemPrice(products, item.product_id);
-    return total + price * Number(item.quantity || 0);
-  }, 0);
+  let subtotal = 0;
+  let tax = 0;
 
-  const actualDiscount = Math.max(Number(discount || 0), 0);
-  const tax = Math.max(subtotal - actualDiscount, 0) * 0.18;
+  for (const item of items) {
+    const product = products.find(
+      (p) => Number(p.id) === Number(item.product_id)
+    );
+    const price = product ? Number(product.selling_price || 0) : 0;
+    const gstRate = product ? Number(product.gst || 0) : 0;
+    const lineTotal = price * Number(item.quantity || 0);
+
+    subtotal += lineTotal;
+    tax += lineTotal * (gstRate / 100);
+  }
+
+  const actualDiscount = Math.min(Math.max(Number(discount || 0), 0), subtotal);
   const total = Math.max(subtotal - actualDiscount + tax, 0);
 
   return {

@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 
+import authRoutes from "./routes/authRoutes.js";
 import customerRoutes from "./routes/customerRoutes.js";
 import productRoutes from "./routes/productRoutes.js";
 import orderRoutes from "./routes/orderRoutes.js";
@@ -14,24 +15,47 @@ import {
 
 const app = express();
 
+const allowedOrigins = [
+  "http://localhost:5173",
+  "http://localhost:5174",
+  "http://localhost:4173",
+  "https://crm-software-eight.vercel.app"
+];
 
 // GLOBAL MIDDLEWARE
 
-
 app.use(
   cors({
-    origin: [
-      "http://localhost:5173",
-      "https://crm-software-eight.vercel.app"
-    ],
+    origin: (origin, callback) => {
+      if (
+        !origin ||
+        allowedOrigins.includes(origin) ||
+        /^http:\/\/localhost:\d+$/.test(origin) ||
+        /^http:\/\/127\.0\.0\.1:\d+$/.test(origin)
+      ) {
+        return callback(null, true);
+      }
+      return callback(new Error("Not allowed by CORS"));
+    },
     credentials: true
   })
 );
 
 app.use(express.json());
 
+app.use((req, res, next) => {
+  const start = Date.now();
 
+  res.on("finish", () => {
+    const duration = Date.now() - start;
 
+    console.log(
+      `${req.method} ${req.originalUrl} - ${res.statusCode} - ${duration}ms`
+    );
+  });
+
+  next();
+});
 
 app.get("/", (req, res) => {
   res.json({
@@ -40,8 +64,9 @@ app.get("/", (req, res) => {
   });
 });
 
-
 // API ROUTES
+
+app.use("/api/auth", authRoutes);
 
 app.use("/api/customers", customerRoutes);
 
@@ -53,15 +78,12 @@ app.use("/api/deliveries", deliveryRoutes);
 
 app.use("/api/dashboard", dashboardRoutes);
 
-
 // 404 HANDLER
 
 app.use(notFound);
 
-
 // GLOBAL ERROR HANDLER
 
 app.use(errorHandler);
-
 
 export default app;

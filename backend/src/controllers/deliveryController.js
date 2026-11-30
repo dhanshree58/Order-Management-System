@@ -48,49 +48,52 @@ export async function getDeliveries(req, res, next) {
 // POST /api/deliveries
 // ======================================================
 
+
 export async function createDelivery(req, res, next) {
   try {
     const {
-      order_id,
+      order_number,
       delivery_person,
       phone,
       address,
       status = "ASSIGNED"
     } = req.body;
 
-    if (!order_id) {
+    if (!order_number || !order_number.trim()) {
       return res.status(400).json({
         success: false,
-        message: "Order is required"
+        message: "Order number is required"
       });
     }
 
-    // --------------------------------------------------
-    // Check order exists
-    // --------------------------------------------------
-
+    // 1. Find order using order_number
     const orderResult = await pool.query(
       `
-      SELECT
-        id,
-        status
+      SELECT id, status
       FROM orders
-      WHERE id = $1
+      WHERE order_number = $1
       `,
-      [order_id]
+      [order_number.trim()]
     );
 
     if (orderResult.rows.length === 0) {
       return res.status(404).json({
         success: false,
-        message: "Order not found"
+        message: "Order not found. Please enter a valid order number."
       });
     }
 
-    // --------------------------------------------------
-    // Check whether delivery already exists
-    // --------------------------------------------------
+    if (orderResult.rows[0].status === "CANCELLED") {
+      return res.status(400).json({
+        success: false,
+        message: "Cannot assign delivery to a cancelled order."
+      });
+    }
 
+    // 2. Automatically get numeric database ID
+    const order_id = orderResult.rows[0].id;
+
+    // 3. Check whether delivery already exists
     const existingResult = await pool.query(
       `
       SELECT id
@@ -107,10 +110,7 @@ export async function createDelivery(req, res, next) {
       });
     }
 
-    // --------------------------------------------------
-    // Validate status
-    // --------------------------------------------------
-
+    // 4. Validate delivery status
     const allowedStatuses = [
       "ASSIGNED",
       "OUT_FOR_DELIVERY",
@@ -125,10 +125,7 @@ export async function createDelivery(req, res, next) {
       });
     }
 
-    // --------------------------------------------------
-    // Create delivery
-    // --------------------------------------------------
-
+    // 5. Create delivery using numeric order_id
     const deliveryResult = await pool.query(
       `
       INSERT INTO deliveries
@@ -161,10 +158,7 @@ export async function createDelivery(req, res, next) {
       ]
     );
 
-    // --------------------------------------------------
-    // Update order status
-    // --------------------------------------------------
-
+    // 6. Update order status
     let orderStatus = "SHIPPED";
 
     if (status === "DELIVERED") {
@@ -184,8 +178,10 @@ export async function createDelivery(req, res, next) {
       WHERE id = $2
       `,
       [orderStatus, order_id]
+
     );
 
+    // 7. Send response
     res.status(201).json({
       success: true,
       message: "Delivery created successfully",
@@ -197,6 +193,7 @@ export async function createDelivery(req, res, next) {
   }
 }
 
+  
 
 // ======================================================
 // UPDATE DELIVERY
@@ -205,7 +202,14 @@ export async function createDelivery(req, res, next) {
 
 export async function updateDelivery(req, res, next) {
   try {
-    const { id } = req.params;
+    const id = Number(req.params.id);
+
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid delivery ID"
+      });
+    }
 
     const {
       delivery_person,

@@ -129,7 +129,7 @@ export default function OrderItemsEditor({
         </div>
 
         <div>
-          <span>GST (18%)</span>
+          <span>GST / Tax</span>
           <strong>{formatCurrency(totals.tax)}</strong>
         </div>
 

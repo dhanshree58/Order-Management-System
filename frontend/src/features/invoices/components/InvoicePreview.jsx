@@ -33,8 +33,9 @@ export default function InvoicePreview({
       <div className="invoice-preview">
         <div className="invoice-preview-header">
           <div>
-            <div className="invoice-brand">BusinessCRM</div>
-            <p>Order Management System</p>
+            <div className="invoice-brand">B.B.Nagrale</div>
+            <p>Ganj Golai, Latur 413512</p>
+          
           </div>
 
           <div className="invoice-preview-title">

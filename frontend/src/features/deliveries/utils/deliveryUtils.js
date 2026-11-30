@@ -1,5 +1,5 @@
 export const emptyDeliveryForm = {
-  order_id: "",
+  order_number: "",
   delivery_person: "",
   phone: "",
   address: "",
@@ -63,7 +63,7 @@ export const filterDeliveries = (
       delivery.order_number,
       delivery.customer_name,
       delivery.delivery_person,
-      delivery.phone,
+      delivery.delivery_phone || delivery.phone,
     ].some((value) =>
       String(value || "").toLowerCase().includes(query)
     );

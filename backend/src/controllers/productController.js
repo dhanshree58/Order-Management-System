@@ -77,6 +77,12 @@ export async function createProduct(req, res, next) {
 
     res.status(201).json(result.rows[0]);
   } catch (error) {
+    if (error.code === "23505") {
+      return res.status(409).json({
+        success: false,
+        message: "A product with this SKU already exists"
+      });
+    }
     next(error);
   }
 }
@@ -84,7 +90,14 @@ export async function createProduct(req, res, next) {
 // PUT /api/products/:id
 export async function updateProduct(req, res, next) {
   try {
-    const { id } = req.params;
+    const id = Number(req.params.id);
+
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid product ID"
+      });
+    }
 
     const {
       name,
@@ -141,6 +154,12 @@ export async function updateProduct(req, res, next) {
 
     res.json(result.rows[0]);
   } catch (error) {
+    if (error.code === "23505") {
+      return res.status(409).json({
+        success: false,
+        message: "A product with this SKU already exists"
+      });
+    }
     next(error);
   }
 }
@@ -148,7 +167,14 @@ export async function updateProduct(req, res, next) {
 // DELETE /api/products/:id
 export async function deleteProduct(req, res, next) {
   try {
-    const { id } = req.params;
+    const id = Number(req.params.id);
+
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid product ID"
+      });
+    }
 
     const result = await pool.query(
       `

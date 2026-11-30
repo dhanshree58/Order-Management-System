@@ -4,121 +4,106 @@ import { pool } from "../db/database.js";
 // DASHBOARD
 // GET /api/dashboard
 // ======================================================
+async function timedQuery(name, query) {
+  const start = Date.now();
 
+  try {
+    return await pool.query(query);
+  } finally {
+    console.log(`[Dashboard SQL] ${name}: ${Date.now() - start}ms`);
+  }
+}
 export async function getDashboard(req, res, next) {
   try {
     // -----------------------------
     // Total sales
     // -----------------------------
+const [
+  salesResult,
+  ordersResult,
+  customersResult,
+  pendingResult,
+  salesChartResult,
+  statusChartResult,
+  recentOrdersResult,
+  lowStockResult
+] = await Promise.all([
+  timedQuery("Total Sales",`
+    SELECT COALESCE(SUM(total), 0) AS total_sales
+    FROM orders
+    WHERE status <> 'CANCELLED'
+  `),
 
-    const salesResult = await pool.query(`
-      SELECT COALESCE(SUM(total), 0) AS total_sales
-      FROM orders
-      WHERE status <> 'CANCELLED'
-    `);
+  timedQuery("Total Orders",`
+    SELECT COUNT(*)::int AS total_orders
+    FROM orders
+    WHERE status <> 'CANCELLED'
+  `),
 
-    // -----------------------------
-    // Total orders
-    // -----------------------------
+  timedQuery("Total Customers",`
+    SELECT COUNT(*)::int AS total_customers
+    FROM customers
+  `),
 
-    const ordersResult = await pool.query(`
-      SELECT COUNT(*)::int AS total_orders
-      FROM orders
-      WHERE status <> 'CANCELLED'
-    `);
+  timedQuery("Pending Orders",`
+    SELECT COUNT(*)::int AS pending_orders
+    FROM orders
+    WHERE status IN ('PENDING', 'PROCESSING')
+  `),
 
-    // -----------------------------
-    // Total customers
-    // -----------------------------
+  timedQuery("Sales Chart",`
+    SELECT
+      TO_CHAR(day, 'DD Mon') AS date,
+      COALESCE(SUM(o.total), 0) AS sales
+    FROM generate_series(
+      CURRENT_DATE - INTERVAL '6 days',
+      CURRENT_DATE,
+      INTERVAL '1 day'
+    ) AS day
+    LEFT JOIN orders o
+      ON DATE(o.created_at) = day::date
+      AND o.status <> 'CANCELLED'
+    GROUP BY day
+    ORDER BY day
+  `),
 
-    const customersResult = await pool.query(`
-      SELECT COUNT(*)::int AS total_customers
-      FROM customers
-    `);
+  timedQuery("Status Chart",`
+    SELECT
+      status AS name,
+      COUNT(*)::int AS value
+    FROM orders
+    GROUP BY status
+    ORDER BY value DESC
+  `),
 
-    // -----------------------------
-    // Pending orders
-    // -----------------------------
+  timedQuery("Recent Orders",`
+    SELECT
+      o.id,
+      o.order_number,
+      c.name AS customer_name,
+      o.total,
+      o.status,
+      o.created_at
+    FROM orders o
+    LEFT JOIN customers c ON c.id = o.customer_id
+    ORDER BY o.created_at DESC
+    LIMIT 5
+  `),
 
-    const pendingResult = await pool.query(`
-      SELECT COUNT(*)::int AS pending_orders
-      FROM orders
-      WHERE status IN ('PENDING', 'PROCESSING')
-    `);
-
-    // -----------------------------
-    // Sales chart - last 7 days
-    // -----------------------------
-
-    const salesChartResult = await pool.query(`
-      SELECT
-        TO_CHAR(day, 'DD Mon') AS date,
-        COALESCE(SUM(o.total), 0) AS sales
-      FROM generate_series(
-        CURRENT_DATE - INTERVAL '6 days',
-        CURRENT_DATE,
-        INTERVAL '1 day'
-      ) AS day
-
-      LEFT JOIN orders o
-        ON DATE(o.created_at) = day::date
-        AND o.status <> 'CANCELLED'
-
-      GROUP BY day
-      ORDER BY day
-    `);
-
-    // -----------------------------
-    // Order status chart
-    // -----------------------------
-
-    const statusChartResult = await pool.query(`
-      SELECT
-        status AS name,
-        COUNT(*)::int AS value
-      FROM orders
-      GROUP BY status
-      ORDER BY value DESC
-    `);
-
-    // -----------------------------
-    // Recent orders
-    // -----------------------------
-
-    const recentOrdersResult = await pool.query(`
-      SELECT
-        o.id,
-        o.order_number,
-        c.name AS customer_name,
-        o.total,
-        o.status,
-        o.created_at
-
-      FROM orders o
-
-      LEFT JOIN customers c
-        ON c.id = o.customer_id
-
-      ORDER BY o.created_at DESC
-      LIMIT 5
-    `);
-
-    // -----------------------------
-    // Low stock products
-    // -----------------------------
-
-    const lowStockResult = await pool.query(`
-      SELECT
-        id,
-        name,
-        sku,
-        stock,
-        low_stock_limit
-      FROM products
-      WHERE stock <= low_stock_limit
-      ORDER BY stock ASC, name ASC
-      LIMIT 10
-    `);
+  timedQuery("lowstock",`
+    SELECT
+      id,
+      name,
+      sku,
+      stock,
+      low_stock_limit
+    FROM products
+    WHERE stock <= low_stock_limit
+    ORDER BY stock ASC, name ASC
+    LIMIT 10
+  `)
+]);
+   
 
     // -----------------------------
     // Send dashboard response
@@ -246,8 +231,24 @@ export async function getReports(req, res, next) {
         p.id,
         p.name,
         p.sku,
-        COALESCE(SUM(oi.quantity), 0)::int AS quantity,
-        COALESCE(SUM(oi.total), 0) AS sales
+        COALESCE(
+          SUM(
+            CASE
+              WHEN o.id IS NOT NULL THEN oi.quantity
+              ELSE 0
+            END
+          ),
+          0
+        )::int AS quantity,
+        COALESCE(
+          SUM(
+            CASE
+              WHEN o.id IS NOT NULL THEN oi.total
+              ELSE 0
+            END
+          ),
+          0
+        ) AS sales
 
       FROM products p
 
@@ -327,6 +328,114 @@ export async function getReports(req, res, next) {
       statusChart: statusResult.rows
     });
 
+  } catch (error) {
+    next(error);
+  }
+}
+
+// ======================================================
+// STAFF DASHBOARD
+// GET /api/dashboard/staff
+// ======================================================
+
+export async function getStaffDashboard(req, res, next) {
+  try {
+    const [
+      countsResult,
+      customersResult,
+      deliveriesCountResult,
+      recentOrdersResult,
+      activeDeliveriesResult,
+      lowStockResult
+    ] = await Promise.all([
+      pool.query(`
+        SELECT
+          COUNT(*) FILTER (WHERE status = 'PENDING')::int AS pending_orders,
+          COUNT(*) FILTER (WHERE status = 'PROCESSING')::int AS processing_orders,
+          COUNT(*) FILTER (WHERE status <> 'CANCELLED')::int AS total_orders
+        FROM orders
+      `),
+
+      pool.query(`
+        SELECT COUNT(*)::int AS total_customers
+        FROM customers
+      `),
+
+      pool.query(`
+        SELECT
+          COUNT(*) FILTER (WHERE status IN ('ASSIGNED', 'OUT_FOR_DELIVERY'))::int AS active_deliveries,
+          COUNT(*) FILTER (WHERE status = 'DELIVERED')::int AS completed_deliveries
+        FROM deliveries
+      `),
+
+      pool.query(`
+        SELECT
+          o.id,
+          o.order_number,
+          c.name AS customer_name,
+          c.phone AS customer_phone,
+          o.status,
+          o.payment_status,
+          o.payment_method,
+          o.total,
+          o.created_at
+        FROM orders o
+        LEFT JOIN customers c ON c.id = o.customer_id
+        ORDER BY o.created_at DESC
+        LIMIT 8
+      `),
+
+      pool.query(`
+        SELECT
+          d.id,
+          d.order_id,
+          o.order_number,
+          c.name AS customer_name,
+          d.delivery_person,
+          d.phone AS delivery_phone,
+          d.address,
+          d.status,
+          d.created_at
+        FROM deliveries d
+        INNER JOIN orders o ON o.id = d.order_id
+        LEFT JOIN customers c ON c.id = o.customer_id
+        WHERE d.status IN ('ASSIGNED', 'OUT_FOR_DELIVERY')
+        ORDER BY d.created_at DESC
+        LIMIT 8
+      `),
+
+      pool.query(`
+        SELECT
+          id,
+          name,
+          sku,
+          stock,
+          low_stock_limit
+        FROM products
+        WHERE stock <= low_stock_limit
+        ORDER BY stock ASC, name ASC
+        LIMIT 8
+      `)
+    ]);
+
+    res.json({
+      pendingOrders: Number(countsResult.rows[0].pending_orders),
+      processingOrders: Number(countsResult.rows[0].processing_orders),
+      totalOrders: Number(countsResult.rows[0].total_orders),
+      totalCustomers: Number(customersResult.rows[0].total_customers),
+      activeDeliveries: Number(deliveriesCountResult.rows[0].active_deliveries),
+      completedDeliveries: Number(deliveriesCountResult.rows[0].completed_deliveries),
+      recentOrders: recentOrdersResult.rows.map((row) => ({
+        ...row,
+        total: Number(row.total)
+      })),
+      activeDeliveryList: activeDeliveriesResult.rows,
+      lowStock: lowStockResult.rows.map((row) => ({
+        ...row,
+        stock: Number(row.stock),
+        low_stock_limit: Number(row.low_stock_limit)
+      }))
+    });
   } catch (error) {
     next(error);
   }
