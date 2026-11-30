@@ -1,3 +1,4 @@
+
 import express from "express";
 import cors from "cors";
 
@@ -19,7 +20,8 @@ const allowedOrigins = [
   "http://localhost:5173",
   "http://localhost:5174",
   "http://localhost:4173",
-  "https://crm-software-eight.vercel.app"
+  "https://crm-software-eight.vercel.app",
+  "https://order-management-system-kil3yaz9g-personal-project-7c2e.vercel.app"
 ];
 
 // GLOBAL MIDDLEWARE
@@ -35,13 +37,18 @@ app.use(
       ) {
         return callback(null, true);
       }
+
       return callback(new Error("Not allowed by CORS"));
     },
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
     credentials: true
   })
 );
 
 app.use(express.json());
+
+// REQUEST LOGGER
 
 app.use((req, res, next) => {
   const start = Date.now();
@@ -57,6 +64,8 @@ app.use((req, res, next) => {
   next();
 });
 
+// HEALTH CHECK
+
 app.get("/", (req, res) => {
   res.json({
     success: true,
@@ -67,15 +76,10 @@ app.get("/", (req, res) => {
 // API ROUTES
 
 app.use("/api/auth", authRoutes);
-
 app.use("/api/customers", customerRoutes);
-
 app.use("/api/products", productRoutes);
-
 app.use("/api/orders", orderRoutes);
-
 app.use("/api/deliveries", deliveryRoutes);
-
 app.use("/api/dashboard", dashboardRoutes);
 
 // 404 HANDLER
