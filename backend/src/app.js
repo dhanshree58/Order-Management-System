@@ -22,7 +22,9 @@ const allowedOrigins = [
   "http://localhost:4173",
   "https://crm-software-eight.vercel.app",
   "https://order-management-system-kil3yaz9g-personal-project-7c2e.vercel.app",
-    "https://order-management-system-khaki.vercel.app"
+    "https://order-management-system-khaki.vercel.app",
+      "https://crmbbnagrale.store",
+  "https://www.crmbbnagrale.store"
 ];
 
 // GLOBAL MIDDLEWARE
